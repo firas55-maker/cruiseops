@@ -1,0 +1,7 @@
+leg_id,from,to,distance_nm,n_points
+L1,Barcelona,Marseille,190.4,3
+L2,Marseille,Livorno,253.8,4
+L3,Livorno,Cagliari,317.1,5
+L4,Cagliari,Palermo,207.1,3
+L5,Palermo,Valletta,259.9,4
+L6,Valletta,Barcelona,679.0,11

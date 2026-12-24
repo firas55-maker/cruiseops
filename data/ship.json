@@ -1,0 +1,23 @@
+{
+  "_note": "approx., public sources, to verify",
+  "name": "MSC Splendida",
+  "imo": "9359806",
+  "loa": 333.0,
+  "beam": 38.0,
+  "draft": 8.2,
+  "gt": 137900,
+  "pax": 3300,
+  "v_service": 21.0,
+  "v_max": 23.0,
+  "v_min": 10.0,
+  "fuel": "VLSFO",
+  "sox_compliance": "EGCS ou carburant 0,10 % (hypothèse, à vérifier)",
+  "k_fuel": 0.00075,
+  "co2_factor": 3.114,
+  "fuel_price_usd": 550.0,
+  "ets_price_eur": 80.0,
+  "ets_share": 1.0,
+  "eur_usd": 1.08,
+  "wave_a": 0.05,
+  "wave_b": 1.5
+}

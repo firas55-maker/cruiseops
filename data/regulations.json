@@ -1,0 +1,148 @@
+[
+  {
+    "code": "MARPOL_ECA",
+    "name": "MARPOL Annexe VI - zone SECA Méditerranée",
+    "type": "environmental",
+    "kind": "fuel_sulphur",
+    "rule": "Soufre du carburant <= 0,10 % (ou système de lavage des gaz approuvé)",
+    "limit_value": 0.1,
+    "speed_cap_kn": null,
+    "zones": [
+      "Gulf of Lion",
+      "Ligurian Sea",
+      "Sicily Channel",
+      "Sardinia Channel",
+      "Tyrrhenian Sea",
+      "Balearic / Western Med"
+    ],
+    "ports": [],
+    "legs": [],
+    "source": "https://www.imo.org/en/mediacentre/pages/whatsnew-2254.aspx",
+    "status_note": "Applicable depuis le 1er mai 2025. Le VLSFO (0,50 %) seul ne suffit pas : EGCS ou carburant 0,10 % supposé (à vérifier).",
+    "hypothesis": false
+  },
+  {
+    "code": "EU_ETS",
+    "name": "EU ETS maritime",
+    "type": "environmental",
+    "kind": "ets",
+    "rule": "Quotas à restituer sur 100 % des émissions 2026 des voyages intra-UE",
+    "limit_value": 1.0,
+    "speed_cap_kn": null,
+    "zones": [],
+    "ports": [
+      "Barcelona",
+      "Marseille",
+      "Livorno",
+      "Cagliari",
+      "Palermo",
+      "Valletta"
+    ],
+    "legs": [],
+    "source": "https://climate.ec.europa.eu/areas-action/transport-decarbonisation/reducing-emissions-shipping-sector/faq-maritime-transport-eu-emissions-trading-system-ets_en",
+    "status_note": "Montée en charge : 40 % (2024), 70 % (2025), 100 % (2026). Seul le CO2 en mer est modélisé.",
+    "hypothesis": false
+  },
+  {
+    "code": "NWMED_PSSA_VSR",
+    "name": "ZMPV Méditerranée Nord-Ouest - réduction volontaire",
+    "type": "international",
+    "kind": "advisory_speed",
+    "rule": "10 à 13 nœuds conseillés quand des grands cétacés sont signalés",
+    "limit_value": 13.0,
+    "speed_cap_kn": null,
+    "zones": [
+      "Gulf of Lion",
+      "Ligurian Sea",
+      "Balearic / Western Med"
+    ],
+    "ports": [],
+    "legs": [],
+    "source": "https://www.lr.org/en/knowledge/class-news/22-23/",
+    "status_note": "Mesure OMI VOLONTAIRE : ce n'est pas une limite obligatoire. Zones approximées par des rectangles.",
+    "hypothesis": false
+  },
+  {
+    "code": "PELAGOS_CAP",
+    "name": "Plafond interne sanctuaire Pelagos",
+    "type": "local",
+    "kind": "speed_cap",
+    "rule": "Vitesse moyenne du tronçon <= 21 nœuds",
+    "limit_value": 21.0,
+    "speed_cap_kn": 21.0,
+    "zones": [
+      "Ligurian Sea"
+    ],
+    "ports": [],
+    "legs": [],
+    "source": "Choix du projet",
+    "status_note": "Hypothèse de modélisation : ce n'est PAS une loi.",
+    "hypothesis": true
+  },
+  {
+    "code": "APPROACH_CAP",
+    "name": "Dispositifs de séparation de trafic et approches",
+    "type": "local",
+    "kind": "speed_cap",
+    "rule": "Vitesse moyenne du tronçon <= 22 nœuds",
+    "limit_value": 22.0,
+    "speed_cap_kn": 22.0,
+    "zones": [],
+    "ports": [],
+    "legs": [
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L5",
+      "L6"
+    ],
+    "source": "Choix du projet",
+    "status_note": "Hypothèse de modélisation (paramétrique), à vérifier.",
+    "hypothesis": true
+  },
+  {
+    "code": "COMFORT_HS",
+    "name": "Politique de confort passagers",
+    "type": "local",
+    "kind": "hs_limit",
+    "rule": "Hauteur significative de vague (P90) <= 2,5 m",
+    "limit_value": 2.5,
+    "speed_cap_kn": null,
+    "zones": [
+      "Gulf of Lion",
+      "Ligurian Sea",
+      "Sicily Channel",
+      "Sardinia Channel",
+      "Tyrrhenian Sea",
+      "Balearic / Western Med"
+    ],
+    "ports": [],
+    "legs": [],
+    "source": "Choix du projet",
+    "status_note": "Hypothèse de modélisation : politique compagnie supposée.",
+    "hypothesis": true
+  },
+  {
+    "code": "QUIET_HOURS",
+    "name": "Heures calmes portuaires",
+    "type": "local",
+    "kind": "quiet_hours",
+    "rule": "Pas d'arrivée ni de départ entre 22:00 et 06:00",
+    "limit_value": 22.0,
+    "speed_cap_kn": null,
+    "zones": [],
+    "ports": [
+      "Barcelona",
+      "Marseille",
+      "Livorno",
+      "Cagliari",
+      "Palermo",
+      "Valletta"
+    ],
+    "legs": [],
+    "source": "Choix du projet",
+    "status_note": "Hypothèse de modélisation, règles locales à vérifier.",
+    "hypothesis": true
+  }
+]

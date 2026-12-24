@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Gulf of Lion",
+    "lon_min": 2.9,
+    "lon_max": 6.5,
+    "lat_min": 42.0,
+    "lat_max": 43.6
+  },
+  {
+    "name": "Ligurian Sea",
+    "lon_min": 6.5,
+    "lon_max": 10.7,
+    "lat_min": 42.4,
+    "lat_max": 44.5
+  },
+  {
+    "name": "Sicily Channel",
+    "lon_min": 10.5,
+    "lon_max": 15.5,
+    "lat_min": 35.5,
+    "lat_max": 37.7
+  },
+  {
+    "name": "Sardinia Channel",
+    "lon_min": 8.0,
+    "lon_max": 11.5,
+    "lat_min": 37.5,
+    "lat_max": 39.2
+  },
+  {
+    "name": "Tyrrhenian Sea",
+    "lon_min": 9.4,
+    "lon_max": 16.0,
+    "lat_min": 37.7,
+    "lat_max": 42.4
+  },
+  {
+    "name": "Balearic / Western Med",
+    "lon_min": 0.0,
+    "lon_max": 9.4,
+    "lat_min": 37.5,
+    "lat_max": 42.0
+  }
+]
