@@ -60,7 +60,7 @@ animation:sail 9s ease-in-out infinite,up 1.4s .5s both;transform-origin:50% 90%
 @keyframes up{{from{{opacity:0;transform:translateY(24px)}}to{{opacity:1}}}}
 @keyframes smoke{{0%{{opacity:.7;transform:translate(0,0) scale(.6)}}100%{{opacity:0;transform:translate(26px,-46px) scale(1.5)}}}}
 
-.plane{{position:absolute;left:0;top:33%;width:min(640px,78vw);z-index:4;cursor:pointer;will-change:transform}}
+.plane{{position:absolute;left:0;top:33%;width:min(500px,62vw);z-index:4;cursor:pointer;will-change:transform}}
 .plane svg{{width:100%;display:block;overflow:visible;filter:drop-shadow(0 10px 12px rgba(0,0,0,.3))}}
 .plane .banner{{transform-origin:100% 50%;animation:flap 2.6s ease-in-out infinite}}
 .plane .prop{{transform-origin:688px 77px;animation:spin .12s linear infinite}}
@@ -88,12 +88,12 @@ animation:sail 9s ease-in-out infinite,up 1.4s .5s both;transform-origin:50% 90%
 <div class="sea s2">{_wave(8, 34, "#1b4f84", .85)}</div>
 <div class="plane" id="plane"><svg viewBox="0 0 720 150">
 <g class="banner"><path d="M6 36 Q60 28 120 38 T240 36 T360 38 T440 34 L440 108 Q380 116 320 106 T200 108 T80 106 T6 110 Z" fill="#fbf3e6" stroke="#d9c9ae" stroke-width="2"/>
-<text x="224" y="86" text-anchor="middle" fill="#9b1c1c" font-size="31" font-weight="700" font-family="Georgia,'Times New Roman',serif" font-style="italic">Created by Firas Khalfaoui</text></g>
+<text x="224" y="81" text-anchor="middle" fill="#9b1c1c" font-size="25" font-weight="700" font-family="Georgia,'Times New Roman',serif" font-style="italic">Created by Firas Khalfaoui</text></g>
 <path d="M440 70 L548 78" stroke="#f3e9d8" stroke-width="2" stroke-dasharray="5 3"/>
 <path d="M548 82 L600 74 L690 76 L702 78 L690 84 L610 92 Z" fill="#d62828"/>
 <path d="M548 78 L520 52 L540 52 L566 76 Z" fill="#b01e1e"/><path d="M548 86 L522 104 L540 104 L562 88 Z" fill="#b01e1e"/>
-<path d="M612 76 L632 60 L660 60 L650 78 Z" fill="#9aa8b8" opacity=".9"/><circle cx="640" cy="66" r="6" fill="#f3d9b5"/>
-<path d="M606 70 L600 40 M648 70 L654 40" stroke="#6b1414" stroke-width="3"/><path d="M606 88 L600 112 M648 88 L654 112" stroke="#6b1414" stroke-width="3"/>
+<path d="M612 76 L632 60 L660 60 L650 78 Z" fill="#9aa8b8" opacity=".9"/><circle cx="64₀" cy="66" r="6" fill="#f3d9b5"/>
+<path d="M6₀₆ 7₀ L6₀₀ 4₀ M6₄₈  
 <rect x="584" y="34" width="86" height="9" rx="4" fill="#b01e1e"/><rect x="584" y="110" width="86" height="9" rx="4" fill="#b01e1e"/>
 <circle cx="672" cy="118" r="9" fill="#2b2b2b"/><circle cx="672" cy="118" r="3.5" fill="#cfd4da"/>
 <rect class="prop" x="685" y="54" width="5" height="46" rx="2.5" fill="#222"/><circle cx="688" cy="77" r="4" fill="#d9d9d9"/>
