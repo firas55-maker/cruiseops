@@ -135,3 +135,7 @@ watchdog==7.1.1 ; sys_platform != 'darwin'
     # via streamlit
 websockets==17.4
     # via streamlit
+openpyxl==3.1.5
+    # via -r requirements.in
+et-xmlfile==2.0.0
+    # via openpyxl

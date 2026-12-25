@@ -5,7 +5,7 @@ import logging
 
 import streamlit as st
 
-from src import config, engine, i18n_fr, kpi, tabs_analyse, tabs_explore, ui_theme, weather
+from src import apex, intro, report, config, engine, i18n_fr, kpi, tabs_analyse, tabs_explore, tabs_extra, ui_theme, viz, weather
 from src.context import Context
 from src.models import compliance, speed_opt
 
@@ -22,6 +22,8 @@ def init_state() -> None:
     """Defaults, and keep widget values across reruns."""
     for key, value in DEFAULTS.items():
         st.session_state[key] = st.session_state.get(key, value)
+    st.session_state.setdefault("page", "dashboard")
+    st.session_state.setdefault("entered", False)
     st.session_state.setdefault("runs", 0)
     st.session_state.setdefault("celebrate", True)
 
@@ -31,6 +33,7 @@ def on_run() -> None:
     engine.solve_all.clear()
     st.session_state["runs"] += 1
     st.session_state["celebrate"] = True
+    st.session_state["toast_run"] = True
 
 
 def on_reset() -> None:
@@ -46,6 +49,9 @@ def sidebar() -> None:
     if st.session_state["case"] not in cases:
         st.session_state["case"] = "calm"
     with st.sidebar:
+        ui_theme.brand()
+        st.radio("Pages", list(i18n_fr.PAGES), format_func=i18n_fr.PAGES.get, key="page",
+                 label_visibility="collapsed")
         st.header("Paramètres")
         st.radio("Cas météo", cases, format_func=i18n_fr.CASES.get, key="case")
         if "storm" not in cases:
@@ -68,6 +74,8 @@ def sidebar() -> None:
         st.button("Lancer l'optimisation", key="run", on_click=on_run, type="primary",
                   width="stretch")
         st.button("Réinitialiser", key="reset", on_click=on_reset, width="stretch")
+        st.button("Écran d'accueil", key="home", width="stretch",
+                  on_click=lambda: st.session_state.update(entered=False))
 
 
 def current_weights() -> dict:
@@ -92,37 +100,67 @@ def build_context() -> tuple[Context, str]:
     ctx = Context(repo=repo, legs=config.load_legs(), ship=config.load_json("ship"),
                   ports=config.load_json("ports"), stats=stats, results=solved["results"],
                   comparison=solved["comparison"], compliance=checked,
-                  alerts=compliance.alerts(checked, stats), params=params)
+                  alerts=compliance.alerts(checked, stats), params=params,
+                  weights=tuple(current_weights().items()))
     return ctx, warning
 
 
 def header(ctx: Context, warning: str) -> None:
-    """Hero, badges, connection message."""
+    """Status badges and connection message."""
     source = (("Source : Neo4j", "green") if ctx.repo.source == "neo4j"
               else ("Source : mode local, Neo4j indisponible", "orange"))
     quality = (f"Qualité des données : {kpi.fr(ctx.stats.imputed_pct.mean(), 1)} % de valeurs imputées",
                "plum")
-    ui_theme.hero(i18n_fr.SUBTITLE, [source, quality], [leg for leg in ctx.legs["from"]])
+    result = ctx.result
+    done = (f"Dernier calcul : {result.status} en {kpi.fr(result.solve_s, 2)} s"
+            f" · lancement n° {st.session_state['runs']}", "green" if result.ok else "orange")
+    ui_theme.badges([source, quality, done])
+    if st.session_state.pop("toast_run", False):
+        st.toast(f"Optimisation relancée : {result.status} en {kpi.fr(result.solve_s, 2)} s",
+                 icon=":material/check_circle:")
     if warning:
         st.warning(warning)
 
 
-def summary(ctx: Context) -> None:
-    """KPI row and the verdict card, always visible."""
+def dashboard(ctx: Context) -> None:
+    """Landing page: info boxes, animated charts, progress bars and verdict."""
     result = ctx.result
     totals = speed_opt.totals(result.plan, ctx.ship)
     ui_theme.cards(kpi.kpi_items(totals, ctx.alerts))
     if not result.ok:
         st.warning(f"Plan irréalisable. {result.message}")
         return
-    reference = speed_opt.totals(ctx.results["S1 Référence"].plan, ctx.ship)
-    animate = st.session_state["animations"]
-    celebrate = animate and st.session_state["celebrate"] and result.status == "OPTIMAL"
-    extra = ui_theme.sparkles(st.session_state["runs"]) if celebrate else ""
-    ui_theme.verdict(kpi.verdict(totals, reference, result.plan, ctx.alerts), extra)
-    st.session_state["celebrate"] = False
-    saving = reference["cost_usd"] - totals["cost_usd"]
-    ui_theme.ticker(f"{kpi.fr(saving)} $", "Économie sur le coût face à la référence")
+    left_btn, right_btn, _ = st.columns([1, 1, 3])
+    left_btn.download_button("Exporter en Excel", report.excel_bytes(ctx), "rapport_cruiseops.xlsx",
+                             icon=":material/table_view:", width="stretch",
+                             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    right_btn.download_button("Rapport imprimable", report.html_report(ctx), "rapport_cruiseops.html",
+                              icon=":material/description:", mime="text/html", width="stretch")
+    ref_plan = ctx.results["S1 Référence"].plan
+    reference = speed_opt.totals(ref_plan, ctx.ship)
+    plan, service = result.plan, float(ctx.ship["v_service"])
+    left, right = st.columns([2, 1])
+    with left:
+        with ui_theme.card("Vitesse par tronçon : plan optimisé et horaire de référence"):
+            apex.chart(apex.speed_area(ref_plan, plan, service), 300)
+            ui_theme.stats(kpi.stat_items(totals, reference))
+    with right:
+        with ui_theme.card("Bilan du plan"):
+            ui_theme.progress(kpi.progress_rows(totals, reference, plan, ctx.alerts, service))
+            apex.chart(apex.gauge(totals["comfort"], "Confort /100", "#0dcaf0"), 230)
+    one, two, three = st.columns(3)
+    with one:
+        with ui_theme.card("Carburant par tronçon"):
+            apex.chart(apex.fuel_donut(plan), 300)
+    with two:
+        with ui_theme.card("Mer moyenne par tronçon"):
+            colors = [viz.severity_color(v) for v in ctx.stats["hs_mean"]]
+            apex.chart(apex.wave_bars(ctx.stats, colors, 2.5), 300)
+    with three:
+        with ui_theme.card("Verdict du commandant", warn=True):
+            ui_theme.verdict(kpi.verdict(totals, reference, plan, ctx.alerts))
+            saving = reference["cost_usd"] - totals["cost_usd"]
+            ui_theme.ticker(f"{kpi.fr(saving)} $", "Économie sur le coût face à la référence")
 
 
 def safe(render, ctx: Context) -> None:
@@ -130,21 +168,26 @@ def safe(render, ctx: Context) -> None:
     try:
         render(ctx)
     except Exception as exc:  # shown in French, no traceback for the user
-        log.info("Tab failed: %s: %s", type(exc).__name__, exc)
+        log.info("Tab failed: %s: %s", type(exc).__name__, exc, exc_info=True)
         st.error(f"Cet affichage a rencontré un problème ({type(exc).__name__}). "
                  "Essayez « Réinitialiser » ou vérifiez les fichiers de données.")
 
 
 def main() -> None:
     """Page."""
-    st.set_page_config(page_title="CruiseOps Graph", layout="wide", initial_sidebar_state=360)
+    st.set_page_config(page_title="CruiseOps Graph", layout="wide", initial_sidebar_state="expanded")
     init_state()
     ui_theme.inject(st.session_state["animations"])
+    if not st.session_state["entered"]:
+        ui_theme.intro_mode()
+        intro.show()
+        return
     try:
         sidebar()
         ctx, warning = build_context()
+        ui_theme.title_bar(i18n_fr.PAGE_TITLES[st.session_state["page"]],
+                           i18n_fr.PAGE_TITLES[st.session_state["page"]])
         header(ctx, warning)
-        summary(ctx)
     except weather.DataError as exc:
         st.error(str(exc))
         return
@@ -153,12 +196,12 @@ def main() -> None:
         st.error(f"Impossible de préparer les données ({type(exc).__name__}). "
                  "Vérifiez les fichiers du dossier data.")
         return
-    renderers = [tabs_explore.ship_tab, tabs_explore.map_tab, tabs_explore.graph_tab,
-                 tabs_analyse.optimisation_tab, tabs_analyse.weather_tab,
-                 tabs_analyse.scenarios_tab, tabs_analyse.method_tab]
-    for tab, render in zip(st.tabs(i18n_fr.TABS), renderers):
-        with tab:
-            safe(render, ctx)
+    pages = {"dashboard": dashboard, "ship": tabs_explore.ship_tab, "map": tabs_explore.map_tab,
+             "graph": tabs_explore.graph_tab, "optimisation": tabs_analyse.optimisation_tab,
+             "weather": tabs_analyse.weather_tab, "compare": tabs_extra.compare_tab,
+             "sensitivity": tabs_extra.sensitivity_tab, "scenarios": tabs_analyse.scenarios_tab,
+             "method": tabs_analyse.method_tab}
+    safe(pages[st.session_state["page"]], ctx)
 
 
 main()

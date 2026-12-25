@@ -1,5 +1,14 @@
 """French labels and long texts."""
 
+PAGES = {"dashboard": ":material/dashboard: Tableau de bord", "ship": ":material/directions_boat: Fiche navire",
+         "map": ":material/map: Carte & itinéraire", "graph": ":material/hub: Graphe de connaissances",
+         "optimisation": ":material/tune: Optimisation", "weather": ":material/thunderstorm: Météo & alertes",
+         "compare": ":material/cyclone: Calme vs tempête", "sensitivity": ":material/query_stats: Sensibilité",
+         "scenarios": ":material/compare_arrows: Scénarios", "method": ":material/menu_book: Méthodologie"}
+PAGE_TITLES = {"dashboard": "Tableau de bord", "ship": "Fiche navire", "map": "Carte & itinéraire",
+               "graph": "Graphe de connaissances", "optimisation": "Optimisation",
+               "weather": "Météo & alertes", "compare": "Calme contre tempête", "sensitivity": "Analyse de sensibilité",
+               "scenarios": "Scénarios", "method": "Méthodologie"}
 TABS = ["Fiche navire", "Carte & itinéraire", "Graphe de connaissances", "Optimisation",
         "Météo & alertes", "Scénarios", "Méthodologie"]
 CASES = {"calm": "Calme (réel, juin-juillet 2026)", "storm": "Tempête extrême (décembre 2024)"}

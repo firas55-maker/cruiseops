@@ -33,6 +33,38 @@ def kpi_items(tot: dict, alerts: list[dict]) -> list[tuple[str, str, str, str]]:
     ]
 
 
+def stat_items(tot: dict, ref: dict) -> list[tuple[str, str, str, str]]:
+    """Bottom stat row of the dashboard: delta vs the reference schedule."""
+    def delta(key: str, lower_is_better: bool = True) -> tuple[str, str]:
+        diff = tot[key] - ref[key]
+        pct = 100 * diff / ref[key] if ref[key] else 0.0
+        if abs(pct) < 0.05:
+            return "0 %", "flat"
+        good = (diff < 0) == lower_is_better
+        return f"{fr(abs(pct), 1)} %", ("up" if good else "down")
+    out = []
+    for key, label, unit, digits in (("fuel_t", "Carburant", "t", 1), ("co2_t", "CO2", "t", 0),
+                                      ("cost_usd", "Coût", "$", 0), ("duration_h", "Durée en mer", "h", 1)):
+        text, direction = delta(key, key != "comfort")
+        out.append((text, direction, f"{fr(tot[key], digits)} {unit}", label))
+    return out
+
+
+def progress_rows(tot: dict, ref: dict, plan: pd.DataFrame, alerts: list[dict],
+                  service: float) -> list[tuple[str, str, float, str]]:
+    """Progress bars: only real ratios, no invented targets."""
+    clean = len(plan) - len({a["leg_id"] for a in alerts if a["level"] != "info"})
+    mean_speed = float(plan["speed"].mean())
+    return [
+        ("Confort moyen", f"{fr(tot['comfort'], 1)} / 100", tot["comfort"], "#0d6efd"),
+        ("Tronçons sans alerte", f"{clean} / {len(plan)}", 100 * clean / len(plan), "#198754"),
+        ("Vitesse moyenne / vitesse de service", f"{fr(mean_speed, 1)} / {fr(service, 0)} kn",
+         100 * mean_speed / service, "#ffc107"),
+        ("Carburant / référence", f"{fr(100 * tot['fuel_t'] / ref['fuel_t'], 1)} %",
+         100 * tot["fuel_t"] / ref["fuel_t"], "#dc3545"),
+    ]
+
+
 def verdict(tot: dict, ref: dict, plan: pd.DataFrame, alerts: list[dict]) -> list[str]:
     """Three-line French recommendation."""
     saved = ref["fuel_t"] - tot["fuel_t"]

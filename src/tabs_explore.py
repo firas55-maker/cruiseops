@@ -47,8 +47,8 @@ def ship_tab(ctx: Context) -> None:
         "Longueur max (m)": ports.max_loa.map(kpi.fr),
         "Compatible": ports.compatible.map({True: "Oui", False: "Non"}),
     })
-    styled = view.style.map(lambda v: "background-color: #D8F0E2" if v == "Oui"
-                            else "background-color: #FFD9D3", subset=["Compatible"])
+    styled = view.style.map(lambda v: "background-color: rgba(25,135,84,.35)" if v == "Oui"
+                            else "background-color: rgba(220,53,69,.35)", subset=["Compatible"])
     st.dataframe(styled, hide_index=True, width="stretch")
     st.subheader("Règlements applicables au navire")
     codes = set(ctx.repo.run("q4_leg_regulations")["code"])
@@ -60,22 +60,21 @@ def ship_tab(ctx: Context) -> None:
 
 
 def map_tab(ctx: Context) -> None:
-    """Map with layers and the cruise-day slider."""
+    """Map with layers and a browser-side ship animation."""
     ui_theme.section("Carte & itinéraire", viz.SEVERITY_LABELS)
-    left, right = st.columns([2, 3])
-    layers = left.multiselect("Couches", ["Tronçons", "Ports", "Zones sensibles"], key="layers")
-    day = right.slider("Jour de croisière", 0.0, 7.0, step=0.25, key="day",
-                       help="Jours écoulés depuis le départ de Barcelone (28/06 à 18:00)")
+    layers = st.multiselect("Couches", ["Tronçons", "Ports", "Zones sensibles"], key="layers")
     plan = ctx.result.plan
-    position, text = kpi.ship_position(plan, day)
-    st.caption(text)
     zones = []
     sensitive = set(ctx.repo.run("q6_sensitive_zones")["zone"])
     for z in config.load_json("zones"):
         if z["name"] in sensitive:
             zones.append({"name": z["name"], "bbox": [z["lon_min"], z["lat_min"],
                                                      z["lon_max"], z["lat_max"]]})
-    show(viz.route_map(ctx.stats, plan, ctx.ports, zones, position, layers), "map")
+
+    position, _ = kpi.ship_position(plan, 0.0)
+    st.caption("Appuyez sur « Lecture » sous la carte : le navire navigue le long de la route (animation fluide, "
+               "sans rechargement). Le curseur permet de se placer à un moment précis.")
+    show(viz.route_map(ctx.stats, plan, ctx.ports, zones, position, layers, animate=True), "map")
     st.subheader("Journal de bord")
     rows = "".join(f'<div class="co-day co-fade" style="{ui_theme.delay(i)}"><b>{d}</b><span>{t}</span></div>'
                    for i, (d, t) in enumerate(kpi.logbook(plan, ctx.stats, ctx.alerts)))
@@ -85,12 +84,66 @@ def map_tab(ctx: Context) -> None:
         st.warning(NO_DATA)
 
 
+QUERY_OF = {"Ship": "q1_ship_card", "Port": "q2_compatible_ports", "Leg": "q3_route_legs",
+            "Regulation": "q4_leg_regulations", "WeatherZone": "q5_leg_zones", "Route": "q3_route_legs"}
+
+
+def node_properties(ctx: Context, label: str, key: str) -> dict:
+    """Properties of one node, read from the project data files."""
+    if label == "Ship":
+        return {k: v for k, v in ctx.ship.items() if not k.startswith("_")}
+    if label == "Port":
+        return next((p for p in ctx.ports if p["name"] == key), {})
+    if label == "Leg":
+        row = ctx.legs[ctx.legs.leg_id == key]
+        return {k: str(v) for k, v in row.iloc[0].to_dict().items()} if len(row) else {}
+    if label == "WeatherZone":
+        return next((z for z in config.load_json("zones") if z["name"] == key), {})
+    if label == "Regulation":
+        return {k: v for k, v in next((r for r in config.load_json("regulations") if r["code"] == key), {}).items()
+                if v not in (None, [], "")}
+    return {"name": key}
+
+
+def node_panel(ctx: Context, node_id: str, edges: pd.DataFrame) -> None:
+    """Properties, neighbours and Cypher of the clicked node."""
+    label, key = node_id.split(":", 1)
+    ui_theme.section(f"{label} : {key}", "Détails du noeud sélectionné dans le graphe.")
+    props = node_properties(ctx, label, key)
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Propriétés**")
+        table(pd.DataFrame({"Propriété": list(props), "Valeur": [str(v) for v in props.values()]}))
+    with right:
+        st.markdown("**Relations**")
+        out = edges[edges["source"] == node_id].assign(sens="vers")[["type", "target", "sens"]].rename(columns={"target": "noeud"})
+        inc = edges[edges["target"] == node_id].assign(sens="depuis")[["type", "source", "sens"]].rename(columns={"source": "noeud"})
+        links = pd.concat([out, inc], ignore_index=True)
+        table(links.rename(columns={"type": "Relation", "noeud": "Noeud lié", "sens": "Sens"}))
+    name = QUERY_OF.get(label)
+    if name:
+        st.markdown(f"**Requête Cypher associée : {i18n_fr.QUERIES[name]}**")
+        st.code(read_query(name), language=None)
+
+
 def graph_tab(ctx: Context) -> None:
-    """Graph drawing and read-only query explorer."""
+    """Clickable graph drawing and read-only query explorer."""
     local = ctx.repo.source == "local"
-    ui_theme.section("Graphe de connaissances", "Reconstruit depuis les fichiers locaux."
-                     if local else "Lu dans Neo4j.")
-    show(viz.knowledge_graph(*ctx.repo.snapshot()), "graph")
+    ui_theme.section("Graphe de connaissances", ("Reconstruit depuis les fichiers locaux. " if local else "Lu dans Neo4j. ")
+                     + "Cliquez sur un noeud pour voir ses propriétés, ses relations et sa requête.")
+    nodes, edges = ctx.repo.snapshot()
+    fig = viz.knowledge_graph(nodes, edges)
+    if fig is None:
+        st.warning(NO_DATA)
+    else:
+        event = st.plotly_chart(fig, width="stretch", theme=None, key="graph", config=viz.CONFIG,
+                                on_select="rerun", selection_mode="points")
+        points = (event.selection.points if event and event.selection else [])
+        if points:
+            picked = points[0].get("customdata")
+            picked = picked[0] if isinstance(picked, (list, tuple)) else picked
+            if picked:
+                node_panel(ctx, str(picked), edges)
     st.subheader("Explorateur de requêtes (lecture seule)")
     name = st.selectbox("Requête", list(i18n_fr.QUERIES), format_func=i18n_fr.QUERIES.get,
                         key="query_name")

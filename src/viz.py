@@ -1,4 +1,4 @@
-"""Plotly figures with one warm palette (no blue, navy or black)."""
+"""Plotly figures in the dark AdminLTE palette."""
 from __future__ import annotations
 
 import networkx as nx
@@ -9,11 +9,11 @@ import plotly.io as pio
 
 from src import config
 
-CORAL, PEACH, BUTTER = "#FF7A66", "#FFB88C", "#FFD166"
-SAGE, LAVENDER, ROSE, PLUM = "#8FBF9F", "#B8A1E3", "#F4A6C0", "#7B5EA7"
-COCOA, MUTED, CREAM, SAND, GRID = "#3B2F2F", "#8A7A72", "#FBF6EF", "#F3E9DD", "#EADFD2"
+CORAL, PEACH, BUTTER = "#dc3545", "#fd7e14", "#ffc107"   # names kept: red, orange, yellow
+SAGE, LAVENDER, ROSE, PLUM = "#20c997", "#0d6efd", "#d63384", "#8c68d8"   # green, blue, pink, purple
+COCOA, MUTED, CREAM, SAND, GRID = "#dee2e6", "#8f98a1", "#212529", "#2b3035", "#3d4247"
 SEVERITY = [(0.75, SAGE), (1.25, BUTTER), (1.75, PEACH), (2.5, CORAL), (99.0, PLUM)]
-SEVERITY_LABELS = "Hs : sauge < 0,75 m · beurre < 1,25 · pêche < 1,75 · corail < 2,5 · prune au-delà"
+SEVERITY_LABELS = "Hs : vert < 0,75 m · jaune < 1,25 · orange < 1,75 · rouge < 2,5 · violet au-delà"
 LABEL_COLORS = {"Ship": PLUM, "Port": CORAL, "Leg": BUTTER, "Route": ROSE,
                 "WeatherZone": SAGE, "Regulation": LAVENDER}
 CONFIG = {"displaylogo": False}
@@ -21,19 +21,19 @@ CONFIG = {"displaylogo": False}
 pio.templates["cruise"] = go.layout.Template(layout=dict(
     paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor=CREAM,
     font=dict(color=COCOA, family='-apple-system, "Segoe UI", Inter, sans-serif'),
-    colorway=[CORAL, PLUM, SAGE, BUTTER, ROSE, PEACH, LAVENDER],
+    colorway=[LAVENDER, SAGE, BUTTER, CORAL, PLUM, PEACH, ROSE],
     xaxis=dict(gridcolor=GRID, zerolinecolor=GRID, linecolor=GRID),
     yaxis=dict(gridcolor=GRID, zerolinecolor=GRID, linecolor=GRID),
     polar=dict(bgcolor=CREAM, angularaxis=dict(gridcolor=GRID, linecolor=GRID),
                radialaxis=dict(gridcolor=GRID, linecolor=GRID)),
-    hoverlabel=dict(bgcolor="#FFFFFF", font=dict(color=COCOA), bordercolor=PEACH),
+    hoverlabel=dict(bgcolor="#2b3035", font=dict(color="#f8f9fa"), bordercolor=LAVENDER),
     legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
     margin=dict(l=62, r=16, t=40, b=48),
 ))
 
 
 def severity_color(hs: float) -> str:
-    """Sage -> butter -> peach -> coral -> plum."""
+    """Green -> yellow -> orange -> red -> purple."""
     return next(color for limit, color in SEVERITY if hs < limit)
 
 
@@ -47,7 +47,7 @@ def _line(coords, **kwargs) -> go.Scattermap:
 
 
 def route_map(weather: pd.DataFrame, plan: pd.DataFrame, ports: list[dict], zones: list[dict],
-              ship: tuple[float, float] | None, layers: list[str]) -> go.Figure:
+              ship: tuple[float, float] | None, layers: list[str], animate: bool = False) -> go.Figure:
     """Main map: zones, legs by weather severity, ports and ship marker."""
     fig = go.Figure()
     if "Zones sensibles" in layers:
@@ -79,9 +79,44 @@ def route_map(weather: pd.DataFrame, plan: pd.DataFrame, ports: list[dict], zone
                             name="Navire", hoverinfo="name"))
         fig.add_trace(_line([ship], mode="markers", marker=dict(size=9, color=BUTTER),
                             hoverinfo="skip", showlegend=False))
-    fig.update_layout(map=dict(style="carto-positron", center=dict(lat=40.0, lon=8.4), zoom=4.5),
+    fig.update_layout(map=dict(style="carto-darkmatter", center=dict(lat=40.0, lon=8.4), zoom=4.5),
                       uirevision="map", margin=dict(l=0, r=0, t=40, b=0))
-    return _style(fig, 600)
+    if animate and ship and not plan.empty:
+        _add_ship_animation(fig, plan)
+    if animate:
+        fig.update_layout(margin=dict(l=0, r=0, t=40, b=110))
+    return _style(fig, 700 if animate else 600)
+
+
+def _add_ship_animation(fig: go.Figure, plan: pd.DataFrame, step: float = 0.1) -> None:
+    """Browser-side animation: Play/Pause and a day slider, no server round trip."""
+    from src import kpi
+    first = len(fig.data) - 2
+    frames, steps = [], []
+    for i in range(int(7.0 / step) + 1):
+        day = round(i * step, 3)
+        pos, text = kpi.ship_position(plan, day)
+        if pos is None:
+            continue
+        label = text.split(" : ")[0]
+        frames.append(go.Frame(name=label, traces=[first, first + 1],
+                               data=[go.Scattermap(lon=[pos[0]], lat=[pos[1]]),
+                                     go.Scattermap(lon=[pos[0]], lat=[pos[1]])]))
+        steps.append(dict(method="animate", label=label if i % 10 == 0 else "",
+                          args=[[label], dict(mode="immediate", frame=dict(duration=0, redraw=True),
+                                              transition=dict(duration=0))]))
+    fig.frames = frames
+    play = dict(frame=dict(duration=140, redraw=True), transition=dict(duration=0), fromcurrent=True, mode="immediate")
+    fig.update_layout(
+        updatemenus=[dict(type="buttons", direction="left", active=-1, x=0.0, y=0.0, xanchor="left", yanchor="top",
+                          pad=dict(t=10, l=0), bgcolor="#0d6efd", bordercolor="#0d6efd", font=dict(color="#ffffff"),
+                          buttons=[dict(label="▶  Lecture", method="animate", args=[None, play]),
+                                   dict(label="⏸  Pause", method="animate",
+                                        args=[[None], dict(mode="immediate", frame=dict(duration=0, redraw=False),
+                                                           transition=dict(duration=0))])])],
+        sliders=[dict(active=0, steps=steps, x=0.16, y=0.0, len=0.84, xanchor="left", yanchor="top",
+                      pad=dict(t=10), currentvalue=dict(prefix="Position du navire : ", font=dict(color="#c2c7d0")),
+                      font=dict(color="#9aa0a6"), bgcolor="#3f474e", tickcolor="#6c757d")])
 
 
 def routing_map(result: dict) -> go.Figure:
@@ -95,7 +130,7 @@ def routing_map(result: dict) -> go.Figure:
     lons, lats = [p[0] for p in line], [p[1] for p in line]
     span = max(max(lons) - min(lons), max(lats) - min(lats), 1.0)
     zoom = 6.2 if span < 3 else 5.3 if span < 6 else 4.4
-    fig.update_layout(map=dict(style="carto-positron", zoom=zoom, center=dict(
+    fig.update_layout(map=dict(style="carto-darkmatter", zoom=zoom, center=dict(
         lat=(max(lats) + min(lats)) / 2, lon=(max(lons) + min(lons)) / 2)))
     return _style(fig, 420)
 
@@ -117,16 +152,17 @@ def knowledge_graph(nodes: pd.DataFrame, edges: pd.DataFrame) -> go.Figure | Non
     for a, b in graph.edges:
         xs += [pos[a][0], pos[b][0], None]
         ys += [pos[a][1], pos[b][1], None]
-    fig = go.Figure(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="#DCCDBD", width=1),
+    fig = go.Figure(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="#6c757d", width=1),
                                hoverinfo="skip", showlegend=False))
     for label, group in nodes.groupby("label"):
         show_text = label in ("Ship", "Leg", "WeatherZone")
         fig.add_trace(go.Scatter(
             x=[pos[i][0] for i in group["id"]], y=[pos[i][1] for i in group["id"]],
             mode="markers+text" if show_text else "markers", name=label, text=group["name"],
+            customdata=list(group["id"]),
             textposition="top center", hovertemplate="%{text}<extra>" + label + "</extra>",
             marker=dict(size=26 if label == "Ship" else 15, color=LABEL_COLORS.get(label, PEACH),
-                        line=dict(color="#FFFFFF", width=2))))
+                        line=dict(color="#212529", width=2))))
     fig.update_xaxes(visible=False)
     fig.update_yaxes(visible=False)
     return _style(fig, 620)
@@ -150,7 +186,7 @@ def speed_profile(plan: pd.DataFrame, legs: pd.DataFrame) -> go.Figure | None:
     if plan.empty:
         return None
     fig = go.Figure(go.Bar(x=plan.leg_id, y=plan.speed, name="Vitesse optimisée",
-                           marker_color=CORAL, text=plan.speed.round(1), textposition="outside"))
+                           marker_color=LAVENDER, text=plan.speed.round(1), textposition="outside"))
     fig.add_trace(go.Scatter(x=legs.leg_id, y=legs.required_kn, name="Requise (horaire publié)",
                              mode="lines+markers", line=dict(color=PLUM, width=3, dash="dot")))
     fig.update_yaxes(title="nœuds", range=[0, 25])

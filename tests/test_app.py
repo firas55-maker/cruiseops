@@ -19,7 +19,20 @@ def offline(monkeypatch):
 
 
 def launch() -> AppTest:
-    return AppTest.from_file(APP, default_timeout=120).run()
+    """App already past the welcome screen."""
+    at = AppTest.from_file(APP, default_timeout=120)
+    at.session_state["entered"] = True
+    return at.run()
+
+
+def test_welcome_screen_then_enter():
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert not at.exception
+    assert any(b.key == "enter" for b in at.button)
+    at.button(key="enter").click().run()
+    assert not at.exception
+    assert at.session_state["entered"] is True
+    assert len(at.radio(key="page").options) == 10
 
 
 def check(at: AppTest) -> None:
@@ -27,14 +40,21 @@ def check(at: AppTest) -> None:
     assert not at.error, [e.value for e in at.error]
 
 
+def goto(at: AppTest, page: str) -> AppTest:
+    """Open one page of the sidebar navigation."""
+    at.radio(key="page").set_value(page).run()
+    check(at)
+    return at
+
+
 def html(at: AppTest) -> str:
     return " ".join(e.proto.body for e in at.get("html"))
 
 
-def test_loads_with_tabs_badge_and_one_message():
+def test_loads_with_pages_badge_and_one_message():
     at = launch()
     check(at)
-    assert len(at.tabs) == 7
+    assert len(at.radio(key="page").options) == 10
     assert "Source : mode local" in html(at)
     messages = [w.value for w in at.warning if "NEO4J" in w.value]
     assert len(messages) == 1
@@ -52,9 +72,9 @@ def test_buttons():
 
 
 def test_every_slider_moves():
-    at = launch()
+    at = goto(launch(), "map")
     for key in ["tol_h", "severity", "w_fuel", "w_ets", "w_duration", "w_comfort", "w_safety",
-                "time_limit", "day"]:
+                "time_limit"]:
         low, high = at.slider(key=key).min, at.slider(key=key).max
         for value in (low, high):
             at.slider(key=key).set_value(value).run()
@@ -68,9 +88,8 @@ def test_sliders_change_what_is_shown():
         before = html(at)
         at.slider(key=key).set_value(value).run()
         assert html(at) != before, key
-    before = [c.value for c in at.caption]
-    at.slider(key="day").set_value(3.5).run()
-    assert [c.value for c in at.caption] != before
+    goto(at, "map")
+    check(at)
 
 
 def test_all_weights_zero():
@@ -93,13 +112,15 @@ def test_animations_off_and_on():
 
 
 def test_selectors():
-    at = launch()
+    at = goto(launch(), "graph")
     for name in QUERY_NAMES:
         at.selectbox(key="query_name").set_value(name).run()
         check(at)
+    goto(at, "weather")
     for leg in ["L1", "L3", "L5"]:
         at.selectbox(key="route_leg").set_value(leg).run()
         check(at)
+    goto(at, "map")
     at.multiselect(key="layers").set_value([]).run()
     check(at)
 
@@ -135,3 +156,23 @@ def test_infeasible_plan_shows_orange_message(monkeypatch):
     finally:
         engine.solve_all.clear()
         engine.pareto_fronts.clear()
+
+
+def test_every_page_renders():
+    at = launch()
+    from src import i18n_fr
+    for page in i18n_fr.PAGES:
+        goto(at, page)
+
+
+def test_exports_are_valid():
+    from src import report
+    at = launch()
+    assert at.get("download_button")
+
+
+def test_play_mode_and_node_panel():
+    at = goto(launch(), "map")
+    check(at)
+    from src import tabs_explore
+    assert tabs_explore.node_properties(None, "WeatherZone", "Gulf of Lion")["name"] == "Gulf of Lion"

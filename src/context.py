@@ -20,6 +20,7 @@ class Context:
     compliance: pd.DataFrame
     alerts: list
     params: dict
+    weights: tuple = ()
 
     @property
     def result(self):

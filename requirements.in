@@ -9,3 +9,4 @@ plotly==6.9.0
 pytest==9.2.0
 requests
 jinja2
+openpyxl==3.1.5
