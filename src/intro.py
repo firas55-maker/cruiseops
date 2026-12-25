@@ -46,7 +46,7 @@ animation:drift linear infinite}}
 .text h1{{font-size:clamp(2.4rem,6vw,4.4rem);font-weight:300;letter-spacing:-.02em}}
 .text h1 b{{font-weight:700}} .text p{{color:#cfe2ff;font-size:clamp(1rem,2vw,1.3rem);margin-top:6px}}
 .text small{{display:block;margin-top:10px;color:#ffd98a;letter-spacing:.14em;text-transform:uppercase;font-size:.8rem}}
-.ship{{position:absolute;left:50%;bottom:150px;width:min(560px,82vw);margin-left:calc(min(560px,82vw) / -2);
+.ship{{position:absolute;left:50%;bottom:150px;width:min(560px,82vw,100vh);margin-left:calc(min(560px,82vw,100vh) / -2);
 animation:sail 9s ease-in-out infinite,up 1.4s .5s both;transform-origin:50% 90%}}
 .ship svg{{width:100%;height:auto;display:block}} .smoke{{animation:smoke 4s ease-out infinite}}
 .sea{{position:absolute;left:0;width:100%;overflow:hidden}} .sea svg{{width:200%;height:100%;display:block}}
@@ -59,6 +59,13 @@ animation:sail 9s ease-in-out infinite,up 1.4s .5s both;transform-origin:50% 90%
 @keyframes tw{{50%{{opacity:.15}}}} @keyframes glow{{50%{{transform:scale(1.12);opacity:.8}}}}
 @keyframes up{{from{{opacity:0;transform:translateY(24px)}}to{{opacity:1}}}}
 @keyframes smoke{{0%{{opacity:.7;transform:translate(0,0) scale(.6)}}100%{{opacity:0;transform:translate(26px,-46px) scale(1.5)}}}}
+
+.plane{{position:absolute;left:0;top:33%;width:min(640px,78vw);z-index:4;cursor:pointer;will-change:transform}}
+.plane svg{{width:100%;display:block;overflow:visible;filter:drop-shadow(0 10px 12px rgba(0,0,0,.3))}}
+.plane .banner{{transform-origin:100% 50%;animation:flap 2.6s ease-in-out infinite}}
+.plane .prop{{transform-origin:688px 77px;animation:spin .12s linear infinite}}
+@keyframes flap{{0%,100%{{transform:skewY(-1.6deg) scaleY(1)}}50%{{transform:skewY(1.6deg) scaleY(.96)}}}}
+@keyframes spin{{to{{transform:rotate(360deg)}}}}
 @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
 </style></head><body><div class="sky"></div><div class="sun"></div>
 {"".join(f'<i class="star" style="left:{(i*53)%100}%;top:{(i*37)%42}%;animation-delay:{(i%7)*.4}s"></i>' for i in range(46))}
@@ -79,8 +86,30 @@ animation:sail 9s ease-in-out infinite,up 1.4s .5s both;transform-origin:50% 90%
 </svg></div>
 <div class="sea s1">{_wave(8, 26, "#2b6aa3", .75)}</div>
 <div class="sea s2">{_wave(8, 34, "#1b4f84", .85)}</div>
+<div class="plane" id="plane"><svg viewBox="0 0 720 150">
+<g class="banner"><path d="M6 36 Q60 28 120 38 T240 36 T360 38 T440 34 L440 108 Q380 116 320 106 T200 108 T80 106 T6 110 Z" fill="#fbf3e6" stroke="#d9c9ae" stroke-width="2"/>
+<text x="224" y="86" text-anchor="middle" fill="#9b1c1c" font-size="31" font-weight="700" font-family="Georgia,'Times New Roman',serif" font-style="italic">Created by Firas Khalfaoui</text></g>
+<path d="M440 70 L548 78" stroke="#f3e9d8" stroke-width="2" stroke-dasharray="5 3"/>
+<path d="M548 82 L600 74 L690 76 L702 78 L690 84 L610 92 Z" fill="#d62828"/>
+<path d="M548 78 L520 52 L540 52 L566 76 Z" fill="#b01e1e"/><path d="M548 86 L522 104 L540 104 L562 88 Z" fill="#b01e1e"/>
+<path d="M612 76 L632 60 L660 60 L650 78 Z" fill="#9aa8b8" opacity=".9"/><circle cx="640" cy="66" r="6" fill="#f3d9b5"/>
+<path d="M606 70 L600 40 M648 70 L654 40" stroke="#6b1414" stroke-width="3"/><path d="M606 88 L600 112 M648 88 L654 112" stroke="#6b1414" stroke-width="3"/>
+<rect x="584" y="34" width="86" height="9" rx="4" fill="#b01e1e"/><rect x="584" y="110" width="86" height="9" rx="4" fill="#b01e1e"/>
+<circle cx="672" cy="118" r="9" fill="#2b2b2b"/><circle cx="672" cy="118" r="3.5" fill="#cfd4da"/>
+<rect class="prop" x="685" y="54" width="5" height="46" rx="2.5" fill="#222"/><circle cx="688" cy="77" r="4" fill="#d9d9d9"/>
+</svg></div>
 <div class="sea s3">{_wave(8, 22, "#0f3257", 1)}</div>
-</body></html>"""
+<script>
+(()=>{{const el=document.getElementById("plane");let x=-el.offsetWidth*0.3,y=0,vx=0.55,vy=0,t=0,mx=-999,my=-999;
+addEventListener("mousemove",e=>{{mx=e.clientX;my=e.clientY}});addEventListener("mouseleave",()=>{{mx=my=-999}});
+function tick(){{t+=0.016;const w=el.offsetWidth,h=el.offsetHeight,W=innerWidth,r=el.getBoundingClientRect(),cx=x+w*0.78,cy=r.top+h*0.5-y;
+const dx=cx-mx,dy=(r.top+h*0.5)-my,d=Math.hypot(dx,dy*1.4);
+if(d<170){{const k=(1-d/170);vx+=Math.sign(dx||1)*0.35*k;vy+=Math.sign(dy||1)*0.9*k}}
+vx+=(0.55-vx)*0.012;vx=Math.max(-2.5,Math.min(6,vx));vy+=(Math.sin(t*0.7)*8-y)*0.004-vy*0.04;y+=vy;x+=vx;
+if(x>W+20)x=-w;if(x<-w-40)x=W;
+el.style.transform="translate("+x+"px,"+y+"px) rotate("+(vy*2.2+Math.sin(t*1.3)*1.2)+"deg)";requestAnimationFrame(tick)}}
+tick()}})();
+</script></body></html>"""
 
 
 def show() -> None:
@@ -94,5 +123,3 @@ def show() -> None:
     _, left, right, _ = st.columns([2.2, 1, 1, 2.2])
     left.link_button("GitHub", "https://github.com/firas55-maker/cruiseops", key="gh", width="stretch")
     right.link_button("LinkedIn", "https://www.linkedin.com/in/firas-khalfaoui-74a560318/", key="li", width="stretch")
-    st.html('<div style="text-align:center;margin-top:34px;color:#ffd98a;letter-spacing:.16em;font-size:1.05rem;font-weight:600;text-shadow:0 2px 12px rgba(0,0,0,.5);'
-            'text-transform:uppercase;position:relative;z-index:10">Built by Firas · ESSAI</div>')

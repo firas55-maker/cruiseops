@@ -235,6 +235,8 @@ def intro_mode() -> None:
     st.html("""<style>
 section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], header[data-testid="stHeader"] { display: none; }
 .block-container { padding: 0 !important; }
+[data-testid="stIFrame"], iframe { height: calc(100vh - 66px) !important; min-height: 460px; }
+[data-testid="stMain"], .stMain { overflow-y: hidden; }
 .stApp { background: #0f3257 !important; }
 .st-key-enter button p { font-size: 1.2rem; }
 .st-key-enter { margin-top: -118px; position: relative; z-index: 10; }
